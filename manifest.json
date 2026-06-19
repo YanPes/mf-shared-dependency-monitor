@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Module Federation Shared Dependency Monitor",
-  "description": "Inspect live Module Federation remotes and shared dependency drift on the current page",
+  "description": "Inspect Module Federation remotes and shared dependency drift on the current page",
   "version": "1.0.0",
   "permissions": [
     "scripting",
