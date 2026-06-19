@@ -41,7 +41,8 @@ export function createExtractor(): () => ExtractorResult {
       if (!fromRemotes.has(remote.entry)) fromRemotes.set(remote.entry, withLoadedBy);
     }
 
-    const federation = typeof (window as any).__FEDERATION__ !== "undefined" ? (window as any).__FEDERATION__ : null;
+    const federation =
+      typeof (window as any).__FEDERATION__ !== "undefined" ? (window as any).__FEDERATION__ : null;
 
     if (federation && typeof federation === "object") {
       // __INSTANCES__: instance.options.remotes = host's direct remotes
@@ -73,11 +74,21 @@ export function createExtractor(): () => ExtractorResult {
                 name = at !== -1 ? value.slice(0, at).trim() : alias;
                 entry = at !== -1 ? value.slice(at + 1).trim() : value;
               } else if (value && typeof value === "object") {
-                const v = value as { name?: string; alias?: string; entry?: string; url?: string };
+                const v = value as {
+                  name?: string;
+                  alias?: string;
+                  entry?: string;
+                  url?: string;
+                };
                 name = v.name || v.alias || alias;
                 entry = v.entry || v.url || "";
               }
-              addToHost({ hostName, name, entry, alias: name !== alias ? alias : null });
+              addToHost({
+                hostName,
+                name,
+                entry,
+                alias: name !== alias ? alias : null,
+              });
             }
           }
         }
@@ -95,8 +106,13 @@ export function createExtractor(): () => ExtractorResult {
 
           for (const [remoteName, remoteData] of Object.entries(remotesInfo)) {
             const data = remoteData as { matchedVersion?: string; url?: string } | string;
-            const entry = typeof data === "string" ? data : (data?.matchedVersion || data?.url || "");
-            const remote = { hostName: consumerName, name: remoteName, entry, alias: null as string | null };
+            const entry = typeof data === "string" ? data : data?.matchedVersion || data?.url || "";
+            const remote = {
+              hostName: consumerName,
+              name: remoteName,
+              entry,
+              alias: null as string | null,
+            };
             if (isProducer) {
               addToRemotes(remote, consumerName);
             } else {
@@ -117,7 +133,7 @@ export function createExtractor(): () => ExtractorResult {
           fetchedEntryUrls.push(url);
         }
       }
-    } catch (_) { }
+    } catch (_) {}
 
     if (fromHost.size === 0 && fromRemotes.size === 0) {
       try {
@@ -129,17 +145,20 @@ export function createExtractor(): () => ExtractorResult {
           try {
             const urlOrigin = new URL(url, location.origin);
             const path = urlOrigin.pathname;
-            const idx = path.indexOf("mf-manifest.json") !== -1 ? path.indexOf("mf-manifest.json") : path.indexOf("remoteEntry.js");
+            const idx =
+              path.indexOf("mf-manifest.json") !== -1
+                ? path.indexOf("mf-manifest.json")
+                : path.indexOf("remoteEntry.js");
             if (idx !== -1) {
               const before = path.slice(0, idx).replace(/\/$/, "");
               const parts = before.split("/").filter(Boolean);
               const staticIdx = parts.indexOf("static");
               name = staticIdx > 0 ? parts[staticIdx - 1] : parts[parts.length - 1] || "remote";
             }
-          } catch (_) { }
+          } catch (_) {}
           addToHost({ hostName: "page", name, entry: url, alias: null });
         }
-      } catch (_) { }
+      } catch (_) {}
     }
 
     const sharedDeps = (function extractSharedDeps(fed: any) {
@@ -190,12 +209,22 @@ export function createExtractor(): () => ExtractorResult {
           }
         }
       }
-      const result: { sharedName: string; versions: string[]; modules: { moduleName: string; version: string }[]; hasMismatch: boolean }[] = [];
+      const result: {
+        sharedName: string;
+        versions: string[];
+        modules: { moduleName: string; version: string }[];
+        hasMismatch: boolean;
+      }[] = [];
       for (const [sharedName, perVersion] of byName) {
         const versions = Array.from(perVersion.keys());
         const modules: { moduleName: string; version: string }[] = [];
         for (const list of perVersion.values()) modules.push(...list);
-        result.push({ sharedName, versions, modules, hasMismatch: versions.length > 1 });
+        result.push({
+          sharedName,
+          versions,
+          modules,
+          hasMismatch: versions.length > 1,
+        });
       }
       return result.sort((a, b) => {
         const aMis = a.hasMismatch ? 1 : 0;
@@ -210,10 +239,10 @@ export function createExtractor(): () => ExtractorResult {
       remotesFromRemotes: Array.from(fromRemotes.values()),
       sharedDependencies: sharedDeps,
       fetchedEntryUrls,
-      hostName: (Array.from(fromHost.values())[0] ?? Array.from(fromRemotes.values())[0])?.hostName ?? null,
+      hostName:
+        (Array.from(fromHost.values())[0] ?? Array.from(fromRemotes.values())[0])?.hostName ?? null,
       hasFederation: !!federation || fromHost.size > 0 || fromRemotes.size > 0,
       pageUrl: location.href,
     };
   };
-
 }

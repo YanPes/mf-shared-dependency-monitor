@@ -88,6 +88,20 @@ npm run build
 
 Build output goes to `dist/<browser>/`, with zip packages generated for Chrome, Edge, and Firefox.
 
+## Code Quality
+
+This project uses Biome for code formatting and linting. To format the codebase:
+
+```bash
+npm run format:fix
+```
+
+To check for linting issues:
+
+```bash
+npm run lint
+```
+
 ## Limitations
 
 - Browser pages like `chrome://` and extension pages cannot be scanned.

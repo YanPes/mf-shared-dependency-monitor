@@ -18,7 +18,9 @@ export const SharedDepsTab: React.FC<SharedDepsTabProps> = ({ sharedDeps }) => {
       {sharedDeps.length > 0 && (
         <>
           <p className={styles.summary}>
-            {sharedDeps.length} shared dependenc{sharedDeps.length === 1 ? "y" : "ies"} found. Prioritize mismatches first to prevent runtime drift.
+            {sharedDeps.length} shared dependenc
+            {sharedDeps.length === 1 ? "y" : "ies"} found. Prioritize mismatches first to prevent
+            runtime drift.
           </p>
           {mismatches.length > 0 && (
             <div className={styles.section}>
@@ -37,9 +39,7 @@ export const SharedDepsTab: React.FC<SharedDepsTabProps> = ({ sharedDeps }) => {
           )}
           {inSync.length > 0 && (
             <div className={styles.section}>
-              <h3 className={styles.sectionTitleOk}>
-                In sync ({inSync.length})
-              </h3>
+              <h3 className={styles.sectionTitleOk}>In sync ({inSync.length})</h3>
               <p className={styles.hint}>These shared dependencies are currently aligned.</p>
               <ul className={styles.list}>
                 {inSync.map((dep) => (
@@ -54,19 +54,11 @@ export const SharedDepsTab: React.FC<SharedDepsTabProps> = ({ sharedDeps }) => {
   );
 };
 
-function SharedDepCard({
-  dep,
-  isMismatch,
-}: {
-  dep: ExtractedSharedDep;
-  isMismatch: boolean;
-}) {
+function SharedDepCard({ dep, isMismatch }: { dep: ExtractedSharedDep; isMismatch: boolean }) {
   return (
     <li className={`${styles.card} ${isMismatch ? styles.mismatch : styles.ok}`}>
       <div className={styles.name}>{dep.sharedName}</div>
-      <div className={styles.versions}>
-        Versions: {dep.versions.join(" / ")}
-      </div>
+      <div className={styles.versions}>Versions: {dep.versions.join(" / ")}</div>
       <div className={styles.modules}>
         {dep.modules.map((u) => (
           <span key={`${u.moduleName}-${u.version}`} className={styles.module}>

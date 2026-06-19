@@ -46,17 +46,23 @@ export const Popup = () => {
         return;
       }
       const url = tab.url || "";
-      if (url.startsWith("chrome://") || url.startsWith("about:") || url.startsWith("moz-extension://")) {
+      if (
+        url.startsWith("chrome://") ||
+        url.startsWith("about:") ||
+        url.startsWith("moz-extension://")
+      ) {
         setError("Cannot scan browser or extension pages");
         setData(null);
         return;
       }
 
-      const results = await chrome.scripting.executeScript({
-        target: { tabId: tab.id, allFrames: true },
-        func: createExtractor(),
-        world: "MAIN",
-      }).catch(() => null);
+      const results = await chrome.scripting
+        .executeScript({
+          target: { tabId: tab.id, allFrames: true },
+          func: createExtractor(),
+          world: "MAIN",
+        })
+        .catch(() => null);
 
       if (!results?.length) {
         setError("Cannot access this page");
@@ -74,11 +80,19 @@ export const Popup = () => {
         if (!p) continue;
         hasFederation = hasFederation || p.hasFederation;
         for (const remote of p.remotesFromHost || []) {
-          if (remote.entry && !fromHostByEntry.has(remote.entry) && !fromRemotesByEntry.has(remote.entry))
+          if (
+            remote.entry &&
+            !fromHostByEntry.has(remote.entry) &&
+            !fromRemotesByEntry.has(remote.entry)
+          )
             fromHostByEntry.set(remote.entry, remote);
         }
         for (const remote of p.remotesFromRemotes || []) {
-          if (remote.entry && !fromHostByEntry.has(remote.entry) && !fromRemotesByEntry.has(remote.entry))
+          if (
+            remote.entry &&
+            !fromHostByEntry.has(remote.entry) &&
+            !fromRemotesByEntry.has(remote.entry)
+          )
             fromRemotesByEntry.set(remote.entry, remote);
         }
         for (const url of p.fetchedEntryUrls || []) fetchedUrls.add(url);
@@ -88,7 +102,9 @@ export const Popup = () => {
             sharedByName.set(sd.sharedName, { ...sd });
           } else {
             const versionSet = new Set([...existing.versions, ...sd.versions]);
-            const modMap = new Map(existing.modules.map((m) => [`${m.moduleName}:${m.version}`, m]));
+            const modMap = new Map(
+              existing.modules.map((m) => [`${m.moduleName}:${m.version}`, m]),
+            );
             for (const m of sd.modules) modMap.set(`${m.moduleName}:${m.version}`, m);
             sharedByName.set(sd.sharedName, {
               sharedName: sd.sharedName,
@@ -110,11 +126,22 @@ export const Popup = () => {
         remotesFromRemotes: Array.from(fromRemotesByEntry.values()),
         sharedDependencies: sharedDeps,
         fetchedEntryUrls: Array.from(fetchedUrls),
-        hostName: (Array.from(fromHostByEntry.values())[0] ?? Array.from(fromRemotesByEntry.values())[0])?.hostName ?? null,
+        hostName:
+          (Array.from(fromHostByEntry.values())[0] ?? Array.from(fromRemotesByEntry.values())[0])
+            ?.hostName ?? null,
         hasFederation,
         pageUrl: (results[0]?.result as MFRemotesPayload)?.pageUrl,
       };
-      setData(payload ?? { remotesFromHost: [], remotesFromRemotes: [], sharedDependencies: [], fetchedEntryUrls: [], hostName: null, hasFederation: false });
+      setData(
+        payload ?? {
+          remotesFromHost: [],
+          remotesFromRemotes: [],
+          sharedDependencies: [],
+          fetchedEntryUrls: [],
+          hostName: null,
+          hasFederation: false,
+        },
+      );
     } catch (e) {
       setError(e instanceof Error ? e.message : "Failed to scan");
       setData(null);
@@ -235,7 +262,11 @@ export const Popup = () => {
               }}
               disabled={sharedDepsDisabled}
               aria-label="Open Shared dependencies tab"
-              title={sharedDepsDisabled ? "Shared dependencies are not available" : "Open Shared dependencies"}
+              title={
+                sharedDepsDisabled
+                  ? "Shared dependencies are not available"
+                  : "Open Shared dependencies"
+              }
             >
               <p className={styles.metricLabel}>Version mismatches</p>
               <p className={styles.metricValue}>{mismatchCount}</p>
@@ -249,18 +280,24 @@ export const Popup = () => {
         )}
         {!error && activeTab === "remotes" && !hasConfiguredRemotes && !loading && (
           <section className={styles.emptyState} aria-label="No remotes detected">
-            <p className={styles.empty}>
-              No remotes were found on this page.
-            </p>
+            <p className={styles.empty}>No remotes were found on this page.</p>
             <p className={styles.emptyDetail}>
-              This usually means the current route/session does not expose Module Federation remote data.
+              This usually means the current route/session does not expose Module Federation remote
+              data.
             </p>
             <ul className={styles.emptyList}>
-              <li>The app exposes <code>window.__FEDERATION__</code> at runtime (for example from <code>@module-federation/enhanced</code>).</li>
-              <li>Or the page fetches federation files such as <code>remoteEntry*.js</code> or <code>mf-manifest*.json</code>.</li>
+              <li>
+                The app exposes <code>window.__FEDERATION__</code> at runtime (for example from{" "}
+                <code>@module-federation/enhanced</code>).
+              </li>
+              <li>
+                Or the page fetches federation files such as <code>remoteEntry*.js</code> or{" "}
+                <code>mf-manifest*.json</code>.
+              </li>
             </ul>
             <p className={styles.emptyDetail}>
-              If your app loads remotes after navigation or login, wait for the app to finish booting and press Refresh.
+              If your app loads remotes after navigation or login, wait for the app to finish
+              booting and press Refresh.
             </p>
           </section>
         )}
@@ -279,7 +316,9 @@ export const Popup = () => {
                 aria-pressed={showConfigured}
                 aria-describedby="show-configured-help"
               >
-                {showConfigured ? "Hide configured and remote-loaded remotes" : "Show configured and remote-loaded remotes"}
+                {showConfigured
+                  ? "Hide configured and remote-loaded remotes"
+                  : "Show configured and remote-loaded remotes"}
               </button>
             </div>
             <p id="show-configured-help" className={styles.toggleHelp}>
