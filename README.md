@@ -46,6 +46,8 @@ In short: **it helps you detect runtime dependency drift before users feel it.**
   - Version mismatch highlighting
   - Module-to-version mapping
   - Mismatch counter badge
+- Interactive module graph connecting the current host, remote/runtime modules, and shared dependencies
+- Color-coded dependency health with distinct direct and remote-loaded connection styles
 - Refresh scan for dynamic/lazy remote loading
 
 ## How It Works

@@ -2,10 +2,11 @@ import React, { useEffect, useState } from "react";
 import * as styles from "./popup.module.scss";
 import { RemoteCard } from "../remote-card/remote-card";
 import { SharedDepsTab } from "../shared-deps-tab/shared-deps-tab";
+import { ModuleGraph } from "../module-graph/module-graph";
 import { createExtractor } from "../../extractor";
 import type { ExtractedSharedDep } from "../../extractor";
 
-export type TabId = "remotes" | "shared-deps";
+export type TabId = "remotes" | "graph" | "shared-deps";
 
 export interface RemoteInfo {
   hostName: string;
@@ -159,8 +160,10 @@ export const Popup = () => {
     }
   })();
   const remotesTabId = "mf-tab-remotes";
+  const graphTabId = "mf-tab-graph";
   const sharedDepsTabId = "mf-tab-shared-deps";
   const remotesPanelId = "mf-panel-remotes";
+  const graphPanelId = "mf-panel-graph";
   const sharedDepsPanelId = "mf-panel-shared-deps";
 
   return (
@@ -194,6 +197,17 @@ export const Popup = () => {
           aria-controls={remotesPanelId}
         >
           Remotes
+        </button>
+        <button
+          className={`${styles.tab} ${activeTab === "graph" ? styles.tabActive : ""}`}
+          onClick={() => setActiveTab("graph")}
+          id={graphTabId}
+          role="tab"
+          aria-selected={activeTab === "graph"}
+          aria-controls={graphPanelId}
+          disabled={!loading && !hasFederation}
+        >
+          Module graph
         </button>
         <button
           className={`${styles.tab} ${activeTab === "shared-deps" ? styles.tabActive : ""} ${sharedDepsBlockedByNoRemotes ? styles.tabDisabledNoRemotes : ""}`}
@@ -332,6 +346,22 @@ export const Popup = () => {
             aria-labelledby={sharedDepsTabId}
           >
             <SharedDepsTab sharedDeps={sharedDeps} />
+          </section>
+        )}
+        {!error && hasFederation && activeTab === "graph" && (
+          <section
+            className={styles.tabPanel}
+            role="tabpanel"
+            id={graphPanelId}
+            aria-labelledby={graphTabId}
+          >
+            <ModuleGraph
+              hostName={data?.hostName ?? null}
+              pageHost={pageHost}
+              remotesFromHost={allRemotesFromHost}
+              remotesFromRemotes={allRemotesFromRemotes}
+              sharedDeps={sharedDeps}
+            />
           </section>
         )}
       </main>
