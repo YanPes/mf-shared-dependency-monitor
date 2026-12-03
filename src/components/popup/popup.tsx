@@ -1,11 +1,13 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import * as styles from "./popup.module.scss";
 import { RemoteCard } from "../remote-card/remote-card";
 import { SharedDepsTab } from "../shared-deps-tab/shared-deps-tab";
+import { DependencyGraphTab } from "../dependency-graph-tab/dependency-graph-tab";
 import { createExtractor } from "../../extractor";
-import type { ExtractedSharedDep } from "../../extractor";
+import type { ExtractedSharedDep, SharedUsageRecord } from "../../extractor";
+import { buildDependencyGraph } from "../../graph/dependency-graph";
 
-export type TabId = "remotes" | "shared-deps";
+export type TabId = "remotes" | "shared-deps" | "graph";
 
 export interface RemoteInfo {
   hostName: string;
@@ -19,6 +21,7 @@ export interface MFRemotesPayload {
   remotesFromHost: RemoteInfo[];
   remotesFromRemotes: RemoteInfo[];
   sharedDependencies: ExtractedSharedDep[];
+  sharedUsages: SharedUsageRecord[];
   fetchedEntryUrls: string[];
   hostName: string | null;
   hasFederation: boolean;
@@ -74,6 +77,7 @@ export const Popup = () => {
       const fromRemotesByEntry = new Map<string, RemoteInfo>();
       const sharedByName = new Map<string, ExtractedSharedDep>();
       const fetchedUrls = new Set<string>();
+      const usagesByKey = new Map<string, SharedUsageRecord>();
       let hasFederation = false;
       for (const r of results) {
         const p = r?.result as MFRemotesPayload | undefined;
@@ -96,6 +100,10 @@ export const Popup = () => {
             fromRemotesByEntry.set(remote.entry, remote);
         }
         for (const url of p.fetchedEntryUrls || []) fetchedUrls.add(url);
+        for (const u of p.sharedUsages || []) {
+          const key = [u.relation, u.sharedName, u.version, u.moduleName, u.scope ?? ""].join("|");
+          if (!usagesByKey.has(key)) usagesByKey.set(key, u);
+        }
         for (const sd of p.sharedDependencies || []) {
           const existing = sharedByName.get(sd.sharedName);
           if (!existing) {
@@ -125,6 +133,7 @@ export const Popup = () => {
         remotesFromHost: Array.from(fromHostByEntry.values()),
         remotesFromRemotes: Array.from(fromRemotesByEntry.values()),
         sharedDependencies: sharedDeps,
+        sharedUsages: Array.from(usagesByKey.values()),
         fetchedEntryUrls: Array.from(fetchedUrls),
         hostName:
           (Array.from(fromHostByEntry.values())[0] ?? Array.from(fromRemotesByEntry.values())[0])
@@ -137,6 +146,7 @@ export const Popup = () => {
           remotesFromHost: [],
           remotesFromRemotes: [],
           sharedDependencies: [],
+          sharedUsages: [],
           fetchedEntryUrls: [],
           hostName: null,
           hasFederation: false,
@@ -185,6 +195,19 @@ export const Popup = () => {
       return null;
     }
   })();
+  const graph = useMemo(
+    () =>
+      buildDependencyGraph({
+        remotesFromHost: data?.remotesFromHost ?? [],
+        remotesFromRemotes: data?.remotesFromRemotes ?? [],
+        sharedUsages: data?.sharedUsages ?? [],
+        fetchedEntryUrls: data?.fetchedEntryUrls ?? [],
+      }),
+    [data],
+  );
+  const graphDisabled = !loading && !hasFederation;
+  const graphTabId = "mf-tab-graph";
+  const graphPanelId = "mf-panel-graph";
   const remotesTabId = "mf-tab-remotes";
   const sharedDepsTabId = "mf-tab-shared-deps";
   const remotesPanelId = "mf-panel-remotes";
@@ -240,6 +263,20 @@ export const Popup = () => {
               {mismatchCount}
             </span>
           )}
+        </button>
+        <button
+          className={`${styles.tab} ${activeTab === "graph" ? styles.tabActive : ""}`}
+          onClick={() => {
+            if (!graphDisabled) setActiveTab("graph");
+          }}
+          id={graphTabId}
+          role="tab"
+          aria-selected={activeTab === "graph"}
+          aria-controls={graphPanelId}
+          aria-disabled={graphDisabled}
+          disabled={graphDisabled}
+        >
+          Dependency graph
         </button>
       </nav>
 
@@ -371,6 +408,16 @@ export const Popup = () => {
             aria-labelledby={sharedDepsTabId}
           >
             <SharedDepsTab sharedDeps={sharedDeps} />
+          </section>
+        )}
+        {!error && hasFederation && activeTab === "graph" && (
+          <section
+            className={styles.tabPanel}
+            role="tabpanel"
+            id={graphPanelId}
+            aria-labelledby={graphTabId}
+          >
+            <DependencyGraphTab graph={graph} />
           </section>
         )}
       </main>

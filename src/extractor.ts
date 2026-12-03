@@ -15,10 +15,32 @@ export type ExtractedSharedDep = {
   hasMismatch: boolean;
 };
 
+/**
+ * How a module relates to a concrete shared `package@version`:
+ * - `provides`: the module registered this version in the runtime share scope (`Shared.from`)
+ * - `consumes`: the runtime resolved this version for the module (`Shared.useIn`)
+ * - `declares`: the module's own config/manifest lists this version (bundled fallback)
+ */
+export type SharedUsageRelation = "provides" | "consumes" | "declares";
+
+export type SharedUsageRecord = {
+  sharedName: string;
+  version: string;
+  moduleName: string;
+  relation: SharedUsageRelation;
+  scope: string | null;
+  requiredVersion: string | null;
+  singleton: boolean | null;
+  strictVersion: boolean | null;
+  eager: boolean | null;
+  loaded: boolean | null;
+};
+
 export type ExtractorResult = {
   remotesFromHost: ExtractedRemote[];
   remotesFromRemotes: ExtractedRemote[];
   sharedDependencies: ExtractedSharedDep[];
+  sharedUsages: SharedUsageRecord[];
   fetchedEntryUrls: string[];
   hostName: string | null;
   hasFederation: boolean;
@@ -234,10 +256,146 @@ export function createExtractor(): () => ExtractorResult {
       });
     })(federation);
 
+    // Must stay self-contained: this function is serialized into the page by executeScript.
+    const sharedUsages = (function extractSharedUsages(fed: any): SharedUsageRecord[] {
+      const records: SharedUsageRecord[] = [];
+      const seen = new Set<string>();
+      const str = (v: unknown): string | null => (typeof v === "string" && v ? v : null);
+      const bool = (v: unknown): boolean | null => (typeof v === "boolean" ? v : null);
+      const isObject = (v: unknown): v is Record<string, any> => !!v && typeof v === "object";
+      const moduleNameOf = (key: string) => (key.includes(":") ? key.split(":")[0] : key);
+
+      function push(record: SharedUsageRecord) {
+        if (!record.sharedName || !record.moduleName) return;
+        const key = [
+          record.relation,
+          record.sharedName,
+          record.version,
+          record.moduleName,
+          record.scope ?? "",
+        ].join("|");
+        if (seen.has(key)) return;
+        seen.add(key);
+        records.push(record);
+      }
+
+      function configFields(shareConfig: unknown) {
+        const cfg = isObject(shareConfig) ? shareConfig : {};
+        return {
+          requiredVersion: str(cfg.requiredVersion),
+          singleton: bool(cfg.singleton),
+          strictVersion: bool(cfg.strictVersion),
+          eager: bool(cfg.eager),
+        };
+      }
+
+      if (!isObject(fed)) return records;
+
+      // Runtime share scope: __SHARE__[instance][scope][pkg][version] = Shared
+      const share = fed.__SHARE__;
+      if (isObject(share)) {
+        for (const [instanceName, scopes] of Object.entries(share)) {
+          if (!isObject(scopes)) continue;
+          for (const [scopeName, scopeData] of Object.entries(scopes)) {
+            if (!isObject(scopeData)) continue;
+            for (const [pkgName, versions] of Object.entries(scopeData)) {
+              if (!isObject(versions)) continue;
+              for (const [version, meta] of Object.entries(versions)) {
+                const m = isObject(meta) ? meta : {};
+                const useIn: string[] = Array.isArray(m.useIn)
+                  ? m.useIn.filter((c: unknown): c is string => !!str(c))
+                  : [];
+                const loaded = m.loaded === true || typeof m.lib === "function" || useIn.length > 0;
+                const cfg = configFields(m.shareConfig);
+                push({
+                  sharedName: pkgName,
+                  version,
+                  moduleName: str(m.from) ?? instanceName,
+                  relation: "provides",
+                  scope: scopeName,
+                  ...cfg,
+                  loaded,
+                });
+                for (const consumer of useIn) {
+                  push({
+                    sharedName: pkgName,
+                    version,
+                    moduleName: consumer,
+                    relation: "consumes",
+                    scope: scopeName,
+                    // shareConfig on a Shared entry belongs to its provider, not the consumer
+                    requiredVersion: null,
+                    singleton: cfg.singleton,
+                    strictVersion: null,
+                    eager: null,
+                    loaded,
+                  });
+                }
+              }
+            }
+          }
+        }
+      }
+
+      // Per-instance config: instance.options.shared[pkg] = Shared[] (what each module asks for)
+      const instances = fed.__INSTANCES__;
+      if (isObject(instances)) {
+        for (const [instanceId, instance] of Object.entries(instances)) {
+          if (!isObject(instance)) continue;
+          const moduleName = str(instance.options?.name) ?? str(instance.name) ?? instanceId;
+          const sharedConfig = instance.options?.shared;
+          if (!isObject(sharedConfig)) continue;
+          for (const [pkgName, entries] of Object.entries(sharedConfig)) {
+            const list = Array.isArray(entries) ? entries : [entries];
+            for (const entry of list) {
+              if (!isObject(entry)) continue;
+              const scope = Array.isArray(entry.scope) ? str(entry.scope[0]) : str(entry.scope);
+              push({
+                sharedName: pkgName,
+                version: str(entry.version) ?? "",
+                moduleName,
+                relation: "declares",
+                scope,
+                ...configFields(entry.shareConfig),
+                loaded: null,
+              });
+            }
+          }
+        }
+      }
+
+      // Manifest snapshots: moduleInfo[name(:version)].shared = [{ sharedName, version, ... }]
+      const moduleInfo = fed.moduleInfo;
+      if (isObject(moduleInfo)) {
+        for (const [key, info] of Object.entries(moduleInfo)) {
+          const shared = isObject(info) ? info.shared : null;
+          if (!Array.isArray(shared)) continue;
+          for (const s of shared) {
+            if (!isObject(s)) continue;
+            push({
+              sharedName: str(s.sharedName) ?? str(s.name) ?? "",
+              version: str(s.version) ?? "",
+              moduleName: moduleNameOf(key),
+              relation: "declares",
+              scope: str(s.shareScope),
+              requiredVersion: str(s.requiredVersion),
+              singleton: bool(s.singleton),
+              strictVersion: bool(s.strictVersion),
+              eager: bool(s.eager),
+              loaded: null,
+            });
+          }
+        }
+      }
+
+      return records;
+    })(federation);
+
     return {
       remotesFromHost: Array.from(fromHost.values()),
       remotesFromRemotes: Array.from(fromRemotes.values()),
       sharedDependencies: sharedDeps,
+      sharedUsages,
       fetchedEntryUrls,
       hostName:
         (Array.from(fromHost.values())[0] ?? Array.from(fromRemotes.values())[0])?.hostName ?? null,

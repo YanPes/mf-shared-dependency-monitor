@@ -124,4 +124,8 @@
 	--color-sync-out: #ff9d23;
 	--color-dependency-in: #d9f5ea;
 	--color-dependency-out: #ffefdc;
+
+	--color-edge-consumes: #6cb8ff;
+	--color-edge-provides: #50d6c2;
+	--color-edge-declares: rgba(140, 162, 190, 0.7);
 }

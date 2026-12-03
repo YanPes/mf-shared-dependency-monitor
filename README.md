@@ -46,6 +46,11 @@ In short: **it helps you detect runtime dependency drift before users feel it.**
   - Version mismatch highlighting
   - Module-to-version mapping
   - Mismatch counter badge
+- Dependency graph tab:
+  - Host → remote → nested remote tree linked to every shared `package@version`
+  - Edges for who uses, provides, or only declares a version
+  - Flags versions that are older, unused, or declared only
+  - Select a version to trace it back to the remote that still ships it
 - Refresh scan for dynamic/lazy remote loading
 
 ## How It Works
