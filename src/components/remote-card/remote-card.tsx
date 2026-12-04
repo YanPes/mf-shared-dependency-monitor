@@ -20,18 +20,16 @@ export const RemoteCard: React.FC<RemoteCardProps> = ({ remote }) => {
           </span>
         )}
       </div>
-      <div className={styles.entry}>
-        <a
-          href={remote.entry}
-          target="_blank"
-          rel="noopener noreferrer"
-          className={styles.link}
-          title={remote.entry}
-          aria-label={`Open remote entry URL for ${displayName}`}
-        >
-          {remote.entry}
-        </a>
-      </div>
+      <a
+        href={remote.entry}
+        target="_blank"
+        rel="noopener noreferrer"
+        className={styles.link}
+        title={remote.entry}
+        aria-label={`Open remote entry URL for ${displayName}`}
+      >
+        {remote.entry}
+      </a>
       {(remote.hostName || remote.loadedBy) && (
         <div className={styles.host} aria-label={ownerLabel}>
           {ownerLabel}

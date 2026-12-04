@@ -238,18 +238,15 @@ export const Popup = ({ view }: { view: ViewContext }) => {
     <div className={styles.popup} aria-label="Module Federation inspector">
       <header className={styles.header}>
         <div className={styles.titleWrap}>
-          <p className={styles.eyebrow}>Runtime observability</p>
           <h1 className={styles.title}>Module Federation Shared Dependency Monitor</h1>
-          <p className={styles.subtitle}>
-            {pageHost ? `Inspecting ${pageHost}` : "Inspecting active browser tab"}
-          </p>
+          {pageHost && <p className={styles.subtitle}>{pageHost}</p>}
         </div>
         <div className={styles.headerControls}>
           <div className={styles.headerActions}>
             {!isWindow && (
               <button
                 type="button"
-                className={styles.secondaryBtn}
+                className={styles.button}
                 onClick={() => {
                   openWindowForActiveTab().catch((e) =>
                     setError(e instanceof Error ? e.message : "Could not open window"),
@@ -261,13 +258,15 @@ export const Popup = ({ view }: { view: ViewContext }) => {
               </button>
             )}
             <button
-              className={styles.refreshBtn}
+              type="button"
+              className={`${styles.button} ${styles.primaryBtn}`}
               onClick={refresh}
               disabled={loading}
               title="Refresh scan results"
               aria-label="Refresh scan results"
             >
-              {loading ? "Scanning..." : "Refresh"}
+              {loading && <span className={styles.spinner} aria-hidden="true" />}
+              {loading ? "Scanning" : "Refresh"}
             </button>
           </div>
           <label className={styles.settingToggle}>
@@ -286,6 +285,7 @@ export const Popup = ({ view }: { view: ViewContext }) => {
 
       <nav className={styles.tabs} role="tablist" aria-label="Inspector sections">
         <button
+          type="button"
           className={`${styles.tab} ${activeTab === "remotes" ? styles.tabActive : ""}`}
           onClick={() => setActiveTab("remotes")}
           id={remotesTabId}
@@ -296,7 +296,8 @@ export const Popup = ({ view }: { view: ViewContext }) => {
           Remotes
         </button>
         <button
-          className={`${styles.tab} ${activeTab === "shared-deps" ? styles.tabActive : ""} ${sharedDepsBlockedByNoRemotes ? styles.tabDisabledNoRemotes : ""}`}
+          type="button"
+          className={`${styles.tab} ${activeTab === "shared-deps" ? styles.tabActive : ""}`}
           onClick={() => {
             if (!sharedDepsDisabled) setActiveTab("shared-deps");
           }}
@@ -315,6 +316,7 @@ export const Popup = ({ view }: { view: ViewContext }) => {
           )}
         </button>
         <button
+          type="button"
           className={`${styles.tab} ${activeTab === "graph" ? styles.tabActive : ""}`}
           onClick={() => {
             if (!graphDisabled) setActiveTab("graph");
@@ -343,7 +345,7 @@ export const Popup = ({ view }: { view: ViewContext }) => {
             </article>
             <button
               type="button"
-              className={`${styles.metricCard} ${styles.metricAction} ${mismatchCount > 0 ? styles.metricWarn : styles.metricOk}`}
+              className={`${styles.metricCard} ${styles.metricAction} ${mismatchCount > 0 ? styles.metricWarn : ""}`}
               onClick={() => {
                 if (!sharedDepsDisabled) setActiveTab("shared-deps");
               }}
@@ -367,11 +369,7 @@ export const Popup = ({ view }: { view: ViewContext }) => {
         )}
         {!error && activeTab === "remotes" && !hasConfiguredRemotes && !loading && (
           <section className={styles.emptyState} aria-label="No remotes detected">
-            <p className={styles.empty}>No remotes were found on this page.</p>
-            <p className={styles.emptyDetail}>
-              This usually means the current route/session does not expose Module Federation remote
-              data.
-            </p>
+            <p className={styles.emptyTitle}>No remotes found on this page</p>
             <ul className={styles.emptyList}>
               <li>
                 The app exposes <code>window.__FEDERATION__</code> at runtime (for example from{" "}
@@ -383,40 +381,34 @@ export const Popup = ({ view }: { view: ViewContext }) => {
               </li>
             </ul>
             <p className={styles.emptyDetail}>
-              If your app loads remotes after navigation or login, wait for the app to finish
-              booting and press Refresh.
+              If remotes load after navigation or login, press Refresh once the app has booted.
             </p>
           </section>
         )}
         {!error && hasFederation && activeTab === "remotes" && hasConfiguredRemotes && (
           <section
-            className={`${styles.remotesContent} ${styles.tabPanel}`}
+            className={styles.tabPanel}
             role="tabpanel"
             id={remotesPanelId}
             aria-labelledby={remotesTabId}
           >
-            <div className={styles.remotesHeader}>
+            <div className={styles.remotesToolbar}>
               <button
                 type="button"
-                className={`${styles.toggleBtn} ${showConfigured ? styles.toggleBtnActive : ""}`}
+                className={`${styles.button} ${showConfigured ? styles.toggleBtnActive : ""}`}
                 onClick={() => setShowConfigured((prev) => !prev)}
                 aria-pressed={showConfigured}
-                aria-describedby="show-configured-help"
+                title="Include remotes that are configured but have not been fetched yet"
               >
-                {showConfigured
-                  ? "Hide configured and remote-loaded remotes"
-                  : "Show configured and remote-loaded remotes"}
+                {showConfigured ? "Hide configured remotes" : "Show configured remotes"}
               </button>
             </div>
-            <p id="show-configured-help" className={styles.toggleHelp}>
-              Useful when remotes are configured but have not been fetched yet.
-            </p>
             {totalRemotes === 0 && (
               <p className={styles.empty}>
                 {showConfigured
                   ? "No remotes are configured."
                   : configuredRemotesTotal > 0
-                    ? "No remotes have been fetched yet. Turn on “Show configured remotes too” to inspect configured entries."
+                    ? "No remotes have been fetched yet. Show configured remotes to inspect their entries."
                     : "No remotes are connected. The host application may not define remotes."}
               </p>
             )}

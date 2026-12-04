@@ -14,12 +14,14 @@ type DependencyGraphTabProps = {
   graph: DependencyGraph;
 };
 
-const ROW_HEIGHT = 30;
+const ROW_HEIGHT = 32;
 const NODE_HEIGHT = 24;
 // Column widths shrink with the canvas, between these bounds.
-const MODULE_COL_WIDTH = { min: 110, max: 168 };
-const VERSION_COL_WIDTH = { min: 130, max: 188 };
-const INDENT = 12;
+const MODULE_COL_WIDTH = { min: 112, max: 168 };
+const VERSION_COL_WIDTH = { min: 128, max: 192 };
+const INDENT = 16;
+/** Version nodes sit one grid step to the right of their package heading. */
+const VERSION_INDENT = 8;
 /** Keep in sync with `.canvas { min-width }`: min module col + gap + min version col. */
 const MIN_EDGE_GAP = 40;
 
@@ -206,15 +208,15 @@ export const DependencyGraphTab: React.FC<DependencyGraphTabProps> = ({ graph })
       <div className={styles.toolbar}>
         <input
           type="search"
-          className={styles.search}
-          placeholder="Filter by package or module…"
+          className={`${styles.control} ${styles.search}`}
+          placeholder="Filter packages or modules"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           aria-label="Filter graph by package or module name"
         />
         <button
           type="button"
-          className={`${styles.toggleBtn} ${problemsOnly ? styles.toggleBtnActive : ""}`}
+          className={`${styles.control} ${styles.toggleBtn} ${problemsOnly ? styles.toggleBtnActive : ""}`}
           onClick={() => setProblemsOnly((p) => !p)}
           aria-pressed={problemsOnly}
           title="Show only packages with mismatches, and versions that are outdated, unused or declared only"
@@ -224,7 +226,7 @@ export const DependencyGraphTab: React.FC<DependencyGraphTabProps> = ({ graph })
       </div>
 
       <div className={styles.layout}>
-        <div className={styles.canvasWrap} ref={canvasRef}>
+        <div className={`${styles.panel} ${styles.canvasWrap}`} ref={canvasRef}>
           <div className={styles.columnHeads}>
             <span>Host → remotes</span>
             <span>Shared package @ version</span>
@@ -325,7 +327,11 @@ export const DependencyGraphTab: React.FC<DependencyGraphTabProps> = ({ graph })
                       key={v.id}
                       type="button"
                       className={`${styles.node} ${styles.versionNode} ${STATUS_CLASS[v.status] ?? ""} ${v.isOutdated ? styles.outdated : ""} ${selected ? styles.selected : ""} ${state}`}
-                      style={{ top: y, left: versionColX + 10, width: versionColWidth - 10 }}
+                      style={{
+                        top: y,
+                        left: versionColX + VERSION_INDENT,
+                        width: versionColWidth - VERSION_INDENT,
+                      }}
                       onClick={() => toggle({ kind: "version", id: v.id })}
                       title={`${v.id}: ${STATUS_LABEL[v.status]}${v.isOutdated ? ", older version" : ""}`}
                       aria-pressed={selected}
@@ -344,8 +350,17 @@ export const DependencyGraphTab: React.FC<DependencyGraphTabProps> = ({ graph })
           )}
         </div>
 
-        <aside className={styles.details} aria-live="polite" aria-label="Selection details">
-          <Details graph={graph} selection={selection} onSelect={setSelection} />
+        <aside
+          className={`${styles.panel} ${styles.details}`}
+          aria-live="polite"
+          aria-label="Selection details"
+        >
+          <Details
+            key={selection ? `${selection.kind}:${selection.id}` : "none"}
+            graph={graph}
+            selection={selection}
+            onSelect={setSelection}
+          />
         </aside>
       </div>
     </div>
@@ -405,28 +420,23 @@ function Details({
   if (!selection) {
     return (
       <div className={styles.detailsBody}>
-        <h3 className={styles.detailsTitle}>How to read this</h3>
-        <p className={styles.muted}>
-          Select a module, a package or a version to trace it back to the host that loads it.
-        </p>
+        <div className={styles.detailsHead}>
+          <h3 className={styles.detailsTitle}>How to read this</h3>
+          <p className={styles.muted}>
+            Select a module, package or version to trace it back to the host that loads it.
+          </p>
+        </div>
         <ul className={styles.legend}>
           <li>
-            <span className={`${styles.swatch} ${EDGE_CLASS.consumes}`} /> uses: the runtime
-            resolved this version for the module
+            <Swatch kind="consumes" /> uses: the runtime resolved this version for the module
           </li>
           <li>
-            <span className={`${styles.swatch} ${EDGE_CLASS.provides}`} /> provides: the module
-            registered it in the share scope
+            <Swatch kind="provides" /> provides: the module registered it in the share scope
           </li>
           <li>
-            <span className={`${styles.swatch} ${EDGE_CLASS.declares}`} /> declares: only in the
-            module's config or manifest
+            <Swatch kind="declares" /> declares: only in the module's config or manifest
           </li>
         </ul>
-        <p className={styles.muted}>
-          To track down a deprecated version, turn on <strong>Problems only</strong> and select the
-          version. <em>Provided by</em> shows which remote still ships it.
-        </p>
       </div>
     );
   }
@@ -446,12 +456,18 @@ function Details({
     ];
     return (
       <div className={styles.detailsBody}>
-        <h3 className={styles.detailsTitle}>{mod.id}</h3>
-        <p className={styles.kicker}>
-          {mod.isHost ? "Host" : mod.parentId ? "Remote" : "Module (not linked to a remote config)"}
-          {mod.fetched === true && " · fetched"}
-          {mod.fetched === false && " · configured, not fetched"}
-        </p>
+        <div className={styles.detailsHead}>
+          <h3 className={styles.detailsTitle}>{mod.id}</h3>
+          <p className={styles.kicker}>
+            {mod.isHost
+              ? "Host"
+              : mod.parentId
+                ? "Remote"
+                : "Module (not linked to a remote config)"}
+            {mod.fetched === true && " · fetched"}
+            {mod.fetched === false && " · configured, not fetched"}
+          </p>
+        </div>
         <Field label="Load chain">{pathTo(mod.id)}</Field>
         {mod.entry && (
           <Field label="Entry">
@@ -485,11 +501,13 @@ function Details({
     if (!pkg) return null;
     return (
       <div className={styles.detailsBody}>
-        <h3 className={styles.detailsTitle}>{pkg.name}</h3>
-        <p className={styles.kicker}>
-          {pkg.versionIds.length} version{pkg.versionIds.length === 1 ? "" : "s"}
-          {pkg.hasMismatch && " · mismatch"}
-        </p>
+        <div className={styles.detailsHead}>
+          <h3 className={styles.detailsTitle}>{pkg.name}</h3>
+          <p className={styles.kicker}>
+            {pkg.versionIds.length} version{pkg.versionIds.length === 1 ? "" : "s"}
+            {pkg.hasMismatch && " · mismatch"}
+          </p>
+        </div>
         <ul className={styles.plainList}>
           {pkg.versionIds.map((id) => {
             const v = graph.versionById.get(id) as GraphVersion;
@@ -535,22 +553,24 @@ function Details({
 
   return (
     <div className={styles.detailsBody}>
-      <h3 className={styles.detailsTitle}>
-        <button
-          type="button"
-          className={styles.linkBtn}
-          onClick={() => onSelect({ kind: "package", id: v.sharedName })}
-        >
-          {v.sharedName}
-        </button>
-        <span className={styles.versionTag}>@{v.version || "unknown"}</span>
-      </h3>
-      <p className={styles.kicker}>
-        {STATUS_LABEL[v.status]}
-        {v.isOutdated && " · older version"}
-        {v.scopes.length > 0 && ` · scope ${v.scopes.join(", ")}`}
-      </p>
-      <p className={styles.muted}>{STATUS_HELP[v.status]}</p>
+      <div className={styles.detailsHead}>
+        <h3 className={styles.detailsTitle}>
+          <button
+            type="button"
+            className={styles.linkBtn}
+            onClick={() => onSelect({ kind: "package", id: v.sharedName })}
+          >
+            {v.sharedName}
+          </button>
+          <span className={styles.versionTag}>@{v.version || "unknown"}</span>
+        </h3>
+        <p className={styles.kicker}>
+          {STATUS_LABEL[v.status]}
+          {v.isOutdated && " · older version"}
+          {v.scopes.length > 0 && ` · scope ${v.scopes.join(", ")}`}
+        </p>
+        <p className={styles.muted}>{STATUS_HELP[v.status]}</p>
+      </div>
       {v.isOutdated && pkg && (
         <p className={styles.warn}>
           A newer version is on the page: {graph.versionById.get(pkg.versionIds[0])?.version}.
@@ -569,6 +589,20 @@ function Details({
       )}
       {config.length > 0 && <Field label="Share config">{config.join(" · ")}</Field>}
     </div>
+  );
+}
+
+function Swatch({ kind }: { kind: keyof typeof EDGE_CLASS }) {
+  return (
+    <svg className={styles.swatch} width="16" height="8" aria-hidden="true">
+      <line
+        className={`${styles.edge} ${styles.on} ${EDGE_CLASS[kind]}`}
+        x1="0"
+        y1="4"
+        x2="16"
+        y2="4"
+      />
+    </svg>
   );
 }
 
