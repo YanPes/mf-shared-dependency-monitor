@@ -1,3 +1,5 @@
+@use "../../popup/toggle";
+
 .root {
   display: grid;
   gap: var(--space-2);
@@ -64,19 +66,36 @@
 }
 
 .toggleBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
   flex-shrink: 0;
   color: var(--color-text-secondary);
   font-weight: 600;
   cursor: pointer;
 
-  &:hover {
+  &:hover:not(:disabled) {
     color: var(--color-text);
     background: var(--color-surface-raised);
   }
 
-  &:active {
+  &:active:not(:disabled) {
     transform: scale(0.97);
   }
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+}
+
+.check {
+  @include toggle.check-mark;
+}
+
+.buttonCount {
+  color: var(--color-text-muted);
+  font-variant-numeric: tabular-nums;
 }
 
 .toggleBtnActive {
@@ -234,9 +253,16 @@
   color: var(--color-text-muted);
 }
 
+/* Tree elbow drawn in CSS, pointing up to the parent row. */
 .branch {
   flex-shrink: 0;
-  color: var(--color-text-muted);
+  align-self: flex-start;
+  width: 6px;
+  height: 8px;
+  margin-top: 3px;
+  border-left: 1px solid var(--color-border-strong);
+  border-bottom: 1px solid var(--color-border-strong);
+  border-bottom-left-radius: 2px;
 }
 
 .packageHead {
@@ -303,21 +329,26 @@
   background: var(--color-text-muted);
 }
 
-.flag {
+/* The version itself never truncates; the status words give way first. */
+.versionText {
   flex-shrink: 0;
-  margin-left: auto;
-  padding: 0 var(--space-half);
-  border-radius: var(--radius);
-  font-size: 10px;
-  line-height: 16px;
   font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: var(--color-warn);
+}
 
-  & + & {
-    margin-left: 0;
-  }
+.flag {
+  min-width: 0;
+  margin-left: auto;
+  padding-left: var(--space-half);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+  color: var(--color-warn);
+}
+
+.statusUnknown:not(.outdated) .flag {
+  color: var(--color-text-muted);
 }
 
 /* ---------- Details panel ---------- */
@@ -461,8 +492,8 @@
 }
 
 .inlineFlag {
-  font-style: normal;
   font-size: var(--font-size-xs);
+  font-weight: 600;
   color: var(--color-warn);
 }
 

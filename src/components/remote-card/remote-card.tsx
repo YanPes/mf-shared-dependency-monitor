@@ -4,19 +4,41 @@ import type { RemoteInfo } from "../popup/popup";
 
 type RemoteCardProps = {
   remote: RemoteInfo;
+  /** Whether the page has fetched this remote's entry yet. */
+  fetched: boolean;
 };
 
-export const RemoteCard: React.FC<RemoteCardProps> = ({ remote }) => {
+export const RemoteCard: React.FC<RemoteCardProps> = ({ remote, fetched }) => {
   const displayName = remote.alias || remote.name;
-  const ownerLabel = remote.loadedBy ? `Loaded by ${remote.loadedBy}` : `Host ${remote.hostName}`;
+  const owner = remote.loadedBy
+    ? { label: "Loaded by", name: remote.loadedBy }
+    : remote.hostName
+      ? { label: "Host", name: remote.hostName }
+      : null;
 
   return (
-    <article className={styles.card} aria-label={`Remote ${displayName}`}>
+    <article
+      className={`${styles.card} ${fetched ? "" : styles.notFetched}`}
+      aria-label={`Remote ${displayName}${fetched ? "" : ", configured, not fetched"}`}
+    >
       <div className={styles.header}>
-        <h4 className={styles.name}>{displayName}</h4>
+        <h3 className={styles.name}>{displayName}</h3>
         {remote.alias && (
-          <span className={styles.alias} title={`Internal name: ${remote.name}`}>
+          <span className={styles.tag} title="Name the remote registered with the runtime">
             Internal id: {remote.name}
+          </span>
+        )}
+        {!fetched && (
+          <span
+            className={`${styles.tag} ${styles.tagDashed}`}
+            title="Configured, but the page has not fetched its entry yet"
+          >
+            Not fetched
+          </span>
+        )}
+        {owner && (
+          <span className={styles.owner}>
+            {owner.label} <span className={styles.ownerName}>{owner.name}</span>
           </span>
         )}
       </div>
@@ -26,15 +48,9 @@ export const RemoteCard: React.FC<RemoteCardProps> = ({ remote }) => {
         rel="noopener noreferrer"
         className={styles.link}
         title={remote.entry}
-        aria-label={`Open remote entry URL for ${displayName}`}
       >
         {remote.entry}
       </a>
-      {(remote.hostName || remote.loadedBy) && (
-        <div className={styles.host} aria-label={ownerLabel}>
-          {ownerLabel}
-        </div>
-      )}
     </article>
   );
 };

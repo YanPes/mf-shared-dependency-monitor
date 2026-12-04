@@ -54,6 +54,12 @@ const EDGE_CLASS = {
   declares: styles.edgeDeclares,
 } as const;
 
+/** Status words for a version, most actionable first; empty when it is simply in use. */
+const versionFlags = (v: GraphVersion) =>
+  [v.isOutdated && "older", v.status !== "in-use" && STATUS_LABEL[v.status]]
+    .filter(Boolean)
+    .join(" · ");
+
 const isProblem = (v: GraphVersion) =>
   v.isOutdated || v.status === "unused" || v.status === "declared-only";
 
@@ -138,10 +144,10 @@ export const DependencyGraphTab: React.FC<DependencyGraphTabProps> = ({ graph })
     const moduleY = new Map<string, number>();
     view.modules.forEach((m, i) => moduleY.set(m.id, i * ROW_HEIGHT));
     const versionY = new Map<string, number>();
-    const packageRows: { name: string; y: number; hasMismatch: boolean }[] = [];
+    const packageY = new Map<string, number>();
     let row = 0;
     for (const { pkg, versions } of view.packages) {
-      packageRows.push({ name: pkg.name, y: row * ROW_HEIGHT, hasMismatch: pkg.hasMismatch });
+      packageY.set(pkg.name, row * ROW_HEIGHT);
       row++;
       for (const v of versions) {
         versionY.set(v.id, row * ROW_HEIGHT);
@@ -149,7 +155,7 @@ export const DependencyGraphTab: React.FC<DependencyGraphTabProps> = ({ graph })
       }
     }
     const height = Math.max(view.modules.length, row, 1) * ROW_HEIGHT;
-    return { moduleY, versionY, packageRows, height };
+    return { moduleY, versionY, packageY, height };
   }, [view]);
 
   // Everything connected to the selection, including the host chain above each module.
@@ -219,9 +225,12 @@ export const DependencyGraphTab: React.FC<DependencyGraphTabProps> = ({ graph })
           className={`${styles.control} ${styles.toggleBtn} ${problemsOnly ? styles.toggleBtnActive : ""}`}
           onClick={() => setProblemsOnly((p) => !p)}
           aria-pressed={problemsOnly}
+          disabled={problemCount === 0 && !problemsOnly}
           title="Show only packages with mismatches, and versions that are outdated, unused or declared only"
         >
-          Problems only ({problemCount})
+          <span className={styles.check} aria-hidden="true" />
+          Problems only
+          <span className={styles.buttonCount}>{problemCount}</span>
         </button>
       </div>
 
@@ -290,62 +299,60 @@ export const DependencyGraphTab: React.FC<DependencyGraphTabProps> = ({ graph })
                     title={tracePath(graph, mod.id).join(" › ")}
                     aria-pressed={selected}
                   >
-                    {mod.depth > 0 && <span className={styles.branch}>└</span>}
+                    {mod.depth > 0 && <span className={styles.branch} aria-hidden="true" />}
                     <span className={styles.label}>{mod.id}</span>
                   </button>
                 );
               })}
 
-              {layout.packageRows.map((p) => {
-                const selected = selection?.kind === "package" && selection.id === p.name;
+              {view.packages.map(({ pkg, versions }) => {
+                const headY = layout.packageY.get(pkg.name) ?? 0;
+                const headSelected = selection?.kind === "package" && selection.id === pkg.name;
                 return (
-                  <button
-                    key={`pkg-${p.name}`}
-                    type="button"
-                    className={`${styles.packageHead} ${p.hasMismatch ? styles.packageMismatch : ""} ${selected ? styles.selected : ""}`}
-                    style={{ top: p.y, left: versionColX, width: versionColWidth }}
-                    onClick={() => toggle({ kind: "package", id: p.name })}
-                    title={p.name}
-                    aria-pressed={selected}
-                  >
-                    <span className={styles.label}>{p.name}</span>
-                  </button>
+                  <React.Fragment key={`pkg-${pkg.name}`}>
+                    <button
+                      type="button"
+                      className={`${styles.packageHead} ${pkg.hasMismatch ? styles.packageMismatch : ""} ${headSelected ? styles.selected : ""}`}
+                      style={{ top: headY, left: versionColX, width: versionColWidth }}
+                      onClick={() => toggle({ kind: "package", id: pkg.name })}
+                      title={pkg.hasMismatch ? `${pkg.name}: version mismatch` : pkg.name}
+                      aria-pressed={headSelected}
+                    >
+                      <span className={styles.label}>{pkg.name}</span>
+                    </button>
+                    {versions.map((v) => {
+                      const y = layout.versionY.get(v.id) ?? 0;
+                      const selected = selection?.kind === "version" && selection.id === v.id;
+                      const state = !highlight
+                        ? ""
+                        : highlight.versions.has(v.id)
+                          ? styles.on
+                          : styles.off;
+                      const flags = versionFlags(v);
+                      return (
+                        <button
+                          key={v.id}
+                          type="button"
+                          className={`${styles.node} ${styles.versionNode} ${STATUS_CLASS[v.status] ?? ""} ${v.isOutdated ? styles.outdated : ""} ${selected ? styles.selected : ""} ${state}`}
+                          style={{
+                            top: y,
+                            left: versionColX + VERSION_INDENT,
+                            width: versionColWidth - VERSION_INDENT,
+                          }}
+                          onClick={() => toggle({ kind: "version", id: v.id })}
+                          title={flags ? `${v.id}: ${flags}` : `${v.id}: in use`}
+                          aria-label={`${v.id}${flags ? `, ${flags}` : ""}`}
+                          aria-pressed={selected}
+                        >
+                          <span className={styles.dot} aria-hidden="true" />
+                          <span className={styles.versionText}>{v.version || "unknown"}</span>
+                          {flags && <span className={styles.flag}>{flags}</span>}
+                        </button>
+                      );
+                    })}
+                  </React.Fragment>
                 );
               })}
-
-              {view.packages.flatMap(({ versions }) =>
-                versions.map((v) => {
-                  const y = layout.versionY.get(v.id) ?? 0;
-                  const selected = selection?.kind === "version" && selection.id === v.id;
-                  const state = !highlight
-                    ? ""
-                    : highlight.versions.has(v.id)
-                      ? styles.on
-                      : styles.off;
-                  return (
-                    <button
-                      key={v.id}
-                      type="button"
-                      className={`${styles.node} ${styles.versionNode} ${STATUS_CLASS[v.status] ?? ""} ${v.isOutdated ? styles.outdated : ""} ${selected ? styles.selected : ""} ${state}`}
-                      style={{
-                        top: y,
-                        left: versionColX + VERSION_INDENT,
-                        width: versionColWidth - VERSION_INDENT,
-                      }}
-                      onClick={() => toggle({ kind: "version", id: v.id })}
-                      title={`${v.id}: ${STATUS_LABEL[v.status]}${v.isOutdated ? ", older version" : ""}`}
-                      aria-pressed={selected}
-                    >
-                      <span className={styles.dot} aria-hidden="true" />
-                      <span className={styles.label}>{v.version || "unknown"}</span>
-                      {v.isOutdated && <span className={styles.flag}>older</span>}
-                      {v.status !== "in-use" && (
-                        <span className={styles.flag}>{STATUS_LABEL[v.status]}</span>
-                      )}
-                    </button>
-                  );
-                }),
-              )}
             </div>
           )}
         </div>
@@ -400,20 +407,22 @@ function Details({
     );
   };
 
-  const versionLink = (id: string) => {
+  /** `short` drops the package name, for lists already scoped to one package. */
+  const versionLink = (id: string, short = false) => {
     const v = graph.versionById.get(id);
+    const flags = v ? versionFlags(v) : "";
     return (
-      <button
-        type="button"
-        className={styles.linkBtn}
-        onClick={() => onSelect({ kind: "version", id })}
-      >
-        {id}
-        {v && v.status !== "in-use" && (
-          <em className={styles.inlineFlag}> {STATUS_LABEL[v.status]}</em>
-        )}
-        {v?.isOutdated && <em className={styles.inlineFlag}> older</em>}
-      </button>
+      <>
+        <button
+          type="button"
+          className={styles.linkBtn}
+          onClick={() => onSelect({ kind: "version", id })}
+          aria-label={short ? id : undefined}
+        >
+          {short && v ? v.version || "unknown" : id}
+        </button>
+        {flags && <span className={styles.inlineFlag}> {flags}</span>}
+      </>
     );
   };
 
@@ -421,7 +430,7 @@ function Details({
     return (
       <div className={styles.detailsBody}>
         <div className={styles.detailsHead}>
-          <h3 className={styles.detailsTitle}>How to read this</h3>
+          <h2 className={styles.detailsTitle}>How to read this</h2>
           <p className={styles.muted}>
             Select a module, package or version to trace it back to the host that loads it.
           </p>
@@ -457,7 +466,7 @@ function Details({
     return (
       <div className={styles.detailsBody}>
         <div className={styles.detailsHead}>
-          <h3 className={styles.detailsTitle}>{mod.id}</h3>
+          <h2 className={styles.detailsTitle}>{mod.id}</h2>
           <p className={styles.kicker}>
             {mod.isHost
               ? "Host"
@@ -502,7 +511,7 @@ function Details({
     return (
       <div className={styles.detailsBody}>
         <div className={styles.detailsHead}>
-          <h3 className={styles.detailsTitle}>{pkg.name}</h3>
+          <h2 className={styles.detailsTitle}>{pkg.name}</h2>
           <p className={styles.kicker}>
             {pkg.versionIds.length} version{pkg.versionIds.length === 1 ? "" : "s"}
             {pkg.hasMismatch && " · mismatch"}
@@ -513,7 +522,7 @@ function Details({
             const v = graph.versionById.get(id) as GraphVersion;
             return (
               <li key={id}>
-                {versionLink(id)}
+                {versionLink(id, true)}
                 <span className={styles.range}>
                   {" "}
                   {v.consumers.length} user{v.consumers.length === 1 ? "" : "s"}
@@ -554,7 +563,7 @@ function Details({
   return (
     <div className={styles.detailsBody}>
       <div className={styles.detailsHead}>
-        <h3 className={styles.detailsTitle}>
+        <h2 className={styles.detailsTitle}>
           <button
             type="button"
             className={styles.linkBtn}
@@ -563,7 +572,7 @@ function Details({
             {v.sharedName}
           </button>
           <span className={styles.versionTag}>@{v.version || "unknown"}</span>
-        </h3>
+        </h2>
         <p className={styles.kicker}>
           {STATUS_LABEL[v.status]}
           {v.isOutdated && " · older version"}

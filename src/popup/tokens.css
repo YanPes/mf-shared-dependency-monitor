@@ -57,13 +57,37 @@
 
 body {
   font-family: var(--font-family);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Browser surfaces follow the palette, not the UA defaults. */
+:root {
+  color-scheme: dark;
+  scrollbar-color: var(--color-border-strong) transparent;
+  accent-color: var(--color-brand);
+  caret-color: var(--color-brand);
+}
+
+/* Identifiers such as window.__FEDERATION__ and file names read as code, not prose. */
+code {
+  padding: 0 var(--space-half);
+  border: var(--border);
+  border-radius: 4px;
+  background: var(--color-bg);
+  font-family: ui-monospace, "SF Mono", "Cascadia Code", Menlo, Consolas, monospace;
+  font-size: 0.92em;
+  overflow-wrap: anywhere;
+}
+
+::selection {
+  background: rgba(80, 214, 194, 0.28);
+  color: var(--color-text);
 }
 
 button,
 input,
 select,
-textarea,
-code {
+textarea {
   font: inherit;
 }
 
