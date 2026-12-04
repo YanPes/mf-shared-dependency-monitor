@@ -1,12 +1,33 @@
-# Module Federation Shared Dependency Monitor
-> Browser extension for inspecting live Module Federation remotes and shared dependency drift.
-> https://chromewebstore.google.com/detail/module-federation-shared/iihmjeoimfipagokghlfeighikoonila
+<p align="center">
+  <img src="./icons/favicon-128x128.png" width="96" height="96" alt="Module Federation Shared Dependency Monitor icon" />
+</p>
 
-<img width="640" height="400" alt="image" src="https://github.com/user-attachments/assets/7246542a-6aa8-4455-8308-2d3ed3d562ae" />
-<img width="640" height="400" alt="image" src="https://github.com/user-attachments/assets/8c1c0a7d-c060-4b3f-97b8-abd307d92c1b" />
-<img width="640" height="400" alt="image" src="https://github.com/user-attachments/assets/aa3128be-ed1b-4ea4-9325-5e102fad399a" />
+<h1 align="center">Module Federation Shared Dependency Monitor</h1>
 
+<p align="center">
+  Browser extension for inspecting live Module Federation remotes and shared dependency drift.<br />
+  <a href="https://chromewebstore.google.com/detail/module-federation-shared/iihmjeoimfipagokghlfeighikoonila">Chrome Web Store</a>
+  ·
+  <a href="https://yanpes.github.io/mf-shared-dependency-monitor/">Product page</a>
+  ·
+  <a href="https://yanpes.github.io/mf-shared-dependency-monitor/privacy-policy/">Privacy policy</a>
+</p>
 
+## Screenshots
+
+**Remotes**: which remotes are fetched on this page, grouped by who defines them.
+
+<img src="./public/screenshots/mf-shared-dependency-monitor-1.png" width="640" height="400" alt="Remotes tab listing the remotes fetched on the current page" />
+
+**Shared dependencies**: version mismatches first, then everything in sync.
+
+<img src="./public/screenshots/mf-shared-dependency-monitor-2.png" width="640" height="400" alt="Shared dependencies tab highlighting a version mismatch" />
+
+**Dependency graph**: host and remotes linked to every shared `package@version`.
+
+<img src="./public/screenshots/mf-shared-dependency-monitor-3.png" width="640" height="400" alt="Dependency graph tab linking remotes to shared package versions" />
+
+## What It Does
 
 Browser extension for teams running micro-frontends with Module Federation.
 
@@ -27,7 +48,7 @@ In short: **it helps you detect runtime dependency drift before users feel it.**
 - `Faster incident triage`: when a screen breaks after a deployment, quickly confirm which remote entry URLs and versions are actually active.
 - `Safer upgrades`: detect shared dependency mismatches (`react`, routers, state libs, etc.) between host and remotes.
 - `Better release confidence`: see the difference between “configured remotes” and “fetched remotes” on the current route/session.
-- `Works where teams debug`: directly in Chrome/Firefox popup, no app code changes required for basic visibility.
+- `Works where teams debug`: directly in the Chrome, Edge or Firefox toolbar, no app code changes required for basic visibility.
 
 ## Who This Is For
 
@@ -52,13 +73,14 @@ In short: **it helps you detect runtime dependency drift before users feel it.**
   - Flags versions that are older, unused, or declared only
   - Select a version to trace it back to the remote that still ships it
 - Refresh scan for dynamic/lazy remote loading
+- Two views: the compact toolbar popup, or a standalone, resizable inspector window bound to the inspected tab (enable `Always open in window` to make it the default)
 
 ## How It Works
 
 The extension executes a page-context extractor and merges data across frames:
 - reads Module Federation runtime metadata when available
 - falls back to performance resource entries (`remoteEntry.js`, `mf-manifest.json`)
-- aggregates remotes and shared dependency versions into one popup view
+- aggregates remotes and shared dependency versions into one view
 
 
 ### Browser store notes
@@ -71,10 +93,11 @@ The extension executes a page-context extractor and merges data across frames:
 ## Usage
 
 1. Open a page powered by Module Federation.
-2. Open the extension popup.
+2. Open the extension from the toolbar (popup or inspector window).
 3. Check `Remotes` for what is actually running.
 4. Check `Shared dependencies` and resolve any mismatch first.
-5. Press `Refresh` after route/login changes if remotes load later.
+5. Use `Dependency graph` to trace an outdated or unused version back to the remote that still ships it.
+6. Press `Refresh` after route/login changes if remotes load later.
 
 ## Local Development
 
