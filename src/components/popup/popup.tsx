@@ -6,6 +6,12 @@ import { DependencyGraphTab } from "../dependency-graph-tab/dependency-graph-tab
 import { createExtractor } from "../../extractor";
 import type { ExtractedSharedDep, SharedUsageRecord } from "../../extractor";
 import { buildDependencyGraph } from "../../graph/dependency-graph";
+import {
+  getAlwaysOpenInWindow,
+  openWindowForActiveTab,
+  setAlwaysOpenInWindow,
+  type ViewContext,
+} from "../../popup/view-mode";
 
 export type TabId = "remotes" | "shared-deps" | "graph";
 
@@ -28,23 +34,34 @@ export interface MFRemotesPayload {
   pageUrl?: string;
 }
 
-export const Popup = () => {
+const resolveTargetTab = async (view: ViewContext): Promise<chrome.tabs.Tab | null> => {
+  if (view.mode === "window" && view.targetTabId !== null) {
+    try {
+      return await chrome.tabs.get(view.targetTabId);
+    } catch (_) {
+      return null;
+    }
+  }
+  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+  return tab ?? null;
+};
+
+export const Popup = ({ view }: { view: ViewContext }) => {
+  const isWindow = view.mode === "window";
   const [data, setData] = useState<MFRemotesPayload | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<TabId>("remotes");
   const [showConfigured, setShowConfigured] = useState(false);
+  const [alwaysWindow, setAlwaysWindow] = useState(getAlwaysOpenInWindow);
 
   const refresh = async () => {
     setLoading(true);
     setError(null);
     try {
-      const [tab] = await chrome.tabs.query({
-        active: true,
-        currentWindow: true,
-      });
+      const tab = await resolveTargetTab(view);
       if (!tab?.id) {
-        setError("No active tab");
+        setError(isWindow ? "The inspected tab was closed" : "No active tab");
         setData(null);
         return;
       }
@@ -68,7 +85,11 @@ export const Popup = () => {
         .catch(() => null);
 
       if (!results?.length) {
-        setError("Cannot access this page");
+        setError(
+          isWindow
+            ? "Cannot access this page. If the tab navigated, reopen the inspector from the extension icon."
+            : "Cannot access this page",
+        );
         setData(null);
         return;
       }
@@ -223,15 +244,44 @@ export const Popup = () => {
             {pageHost ? `Inspecting ${pageHost}` : "Inspecting active browser tab"}
           </p>
         </div>
-        <button
-          className={styles.refreshBtn}
-          onClick={refresh}
-          disabled={loading}
-          title="Refresh scan results"
-          aria-label="Refresh scan results"
-        >
-          {loading ? "Scanning..." : "Refresh"}
-        </button>
+        <div className={styles.headerControls}>
+          <div className={styles.headerActions}>
+            {!isWindow && (
+              <button
+                type="button"
+                className={styles.secondaryBtn}
+                onClick={() => {
+                  openWindowForActiveTab().catch((e) =>
+                    setError(e instanceof Error ? e.message : "Could not open window"),
+                  );
+                }}
+                title="Open the inspector in a larger, resizable window"
+              >
+                Open in window
+              </button>
+            )}
+            <button
+              className={styles.refreshBtn}
+              onClick={refresh}
+              disabled={loading}
+              title="Refresh scan results"
+              aria-label="Refresh scan results"
+            >
+              {loading ? "Scanning..." : "Refresh"}
+            </button>
+          </div>
+          <label className={styles.settingToggle}>
+            <input
+              type="checkbox"
+              checked={alwaysWindow}
+              onChange={(e) => {
+                setAlwaysOpenInWindow(e.target.checked);
+                setAlwaysWindow(e.target.checked);
+              }}
+            />
+            Always open in window
+          </label>
+        </div>
       </header>
 
       <nav className={styles.tabs} role="tablist" aria-label="Inspector sections">

@@ -181,6 +181,68 @@
   }
 }
 
+.headerControls {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.settingToggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11.5px;
+  color: var(--text-muted);
+  cursor: pointer;
+  user-select: none;
+
+  &:hover {
+    color: var(--text-secondary);
+  }
+
+  input {
+    margin: 0;
+    accent-color: var(--accent);
+    cursor: pointer;
+  }
+}
+
+.headerActions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.secondaryBtn {
+  min-height: 38px;
+  padding: 0 14px;
+  border: 1px solid var(--border-soft);
+  border-radius: 10px;
+  background: var(--color-tab-bg);
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color 120ms ease, border-color 120ms ease, transform 120ms ease;
+
+  &:hover {
+    color: var(--text-primary);
+    border-color: var(--color-border-hover);
+    transform: translateY(-1px);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
+  }
+}
+
 .main {
   padding: 22px 24px 26px;
   overflow-y: auto;
@@ -434,6 +496,111 @@
   }
 }
 
+/* ---------- Responsive layout ---------- */
+
+/* Large windows: lay cards out in columns. */
+@media (min-width: 1100px) {
+  .header {
+    padding: 28px 32px 22px;
+  }
+
+  .title {
+    font-size: 20px;
+  }
+
+  .tabs {
+    padding-inline: 32px;
+  }
+
+  .main {
+    padding: 26px 32px 32px;
+  }
+
+  .metrics {
+    gap: 14px;
+  }
+
+  .metricValue {
+    font-size: 24px;
+  }
+
+  .list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(380px, 1fr));
+    gap: 12px;
+  }
+}
+
+/* Very large windows: keep a readable line length and center the content. */
+@media (min-width: 1680px) {
+  .header,
+  .tabs,
+  .main {
+    padding-inline: max(32px, calc((100% - 1600px) / 2));
+  }
+}
+
+/* Small windows: stack the header and let tabs scroll sideways. */
+@media (max-width: 640px) {
+  .header {
+    flex-wrap: wrap;
+    padding: 16px 16px 14px;
+  }
+
+  .titleWrap {
+    flex: 1 1 100%;
+  }
+
+  .headerControls {
+    width: 100%;
+    align-items: stretch;
+  }
+
+  .headerActions {
+    width: 100%;
+  }
+
+  .headerActions > * {
+    flex: 1 1 0;
+  }
+
+  .title {
+    font-size: 16px;
+  }
+
+  .tabs {
+    padding: 10px 16px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .tab {
+    flex-shrink: 0;
+  }
+
+  .main {
+    padding: 16px 16px 20px;
+  }
+
+  .metrics {
+    gap: 8px;
+  }
+
+  .metricLabel {
+    font-size: 10px;
+  }
+
+  .metricValue {
+    font-size: 18px;
+  }
+}
+
+@media (max-width: 420px) {
+  .metrics {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .popup,
   .metricCard,
@@ -442,7 +609,8 @@
   }
 
   .tab,
-  .refreshBtn {
+  .refreshBtn,
+  .secondaryBtn {
     transition: none;
   }
 }

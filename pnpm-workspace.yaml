@@ -1,0 +1,5 @@
+allowBuilds:
+  # Prebuilt native binary ships via @parcel/watcher-<platform>; install script only builds from source as a fallback.
+  '@parcel/watcher': false
+  # postinstall only installs Playwright browsers for less's own development.
+  less: false

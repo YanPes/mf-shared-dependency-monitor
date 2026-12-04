@@ -16,9 +16,12 @@ type DependencyGraphTabProps = {
 
 const ROW_HEIGHT = 30;
 const NODE_HEIGHT = 24;
-const MODULE_COL_WIDTH = 168;
-const VERSION_COL_WIDTH = 188;
+// Column widths shrink with the canvas, between these bounds.
+const MODULE_COL_WIDTH = { min: 110, max: 168 };
+const VERSION_COL_WIDTH = { min: 130, max: 188 };
 const INDENT = 12;
+/** Keep in sync with `.canvas { min-width }`: min module col + gap + min version col. */
+const MIN_EDGE_GAP = 40;
 
 const STATUS_LABEL: Record<VersionStatus, string> = {
   "in-use": "in use",
@@ -71,7 +74,13 @@ export const DependencyGraphTab: React.FC<DependencyGraphTabProps> = ({ graph })
     if (!hasData) return;
     const el = canvasRef.current;
     if (!el) return;
-    const update = () => setCanvasWidth(el.clientWidth || 480);
+    // Nodes are positioned inside the wrapper's padding, so measure the content box:
+    // clientWidth includes padding and would push the version column past the edge.
+    const update = () => {
+      const cs = getComputedStyle(el);
+      const content = el.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+      setCanvasWidth(content > 0 ? content : 480);
+    };
     update();
     const observer = new ResizeObserver(update);
     observer.observe(el);
@@ -171,7 +180,11 @@ export const DependencyGraphTab: React.FC<DependencyGraphTabProps> = ({ graph })
   const toggle = (next: NonNullable<Selection>) =>
     setSelection((cur) => (cur?.kind === next.kind && cur.id === next.id ? null : next));
 
-  const versionColX = Math.max(canvasWidth - VERSION_COL_WIDTH, MODULE_COL_WIDTH + 60);
+  const fit = (share: number, { min, max }: { min: number; max: number }) =>
+    Math.round(Math.min(max, Math.max(min, canvasWidth * share)));
+  const moduleColWidth = fit(0.38, MODULE_COL_WIDTH);
+  const versionColWidth = fit(0.42, VERSION_COL_WIDTH);
+  const versionColX = Math.max(canvasWidth - versionColWidth, moduleColWidth + MIN_EDGE_GAP);
   const problemCount = Array.from(graph.versionById.values()).filter(isProblem).length;
 
   if (!hasData) {
@@ -228,7 +241,7 @@ export const DependencyGraphTab: React.FC<DependencyGraphTabProps> = ({ graph })
             >
               <svg
                 className={styles.edges}
-                width={canvasWidth}
+                width={Math.max(canvasWidth, versionColX + versionColWidth)}
                 height={layout.height}
                 aria-hidden="true"
               >
@@ -236,7 +249,7 @@ export const DependencyGraphTab: React.FC<DependencyGraphTabProps> = ({ graph })
                   const y1 = layout.moduleY.get(edge.moduleId);
                   const y2 = layout.versionY.get(edge.versionId);
                   if (y1 === undefined || y2 === undefined) return null;
-                  const x1 = MODULE_COL_WIDTH;
+                  const x1 = moduleColWidth;
                   const x2 = versionColX;
                   const cy1 = y1 + NODE_HEIGHT / 2;
                   const cy2 = y2 + NODE_HEIGHT / 2;
@@ -270,7 +283,7 @@ export const DependencyGraphTab: React.FC<DependencyGraphTabProps> = ({ graph })
                     key={mod.id}
                     type="button"
                     className={`${styles.node} ${styles.moduleNode} ${mod.isHost ? styles.hostNode : ""} ${mod.fetched === false ? styles.notFetched : ""} ${selected ? styles.selected : ""} ${state}`}
-                    style={{ top: y, left: indent, width: MODULE_COL_WIDTH - indent }}
+                    style={{ top: y, left: indent, width: moduleColWidth - indent }}
                     onClick={() => toggle({ kind: "module", id: mod.id })}
                     title={tracePath(graph, mod.id).join(" › ")}
                     aria-pressed={selected}
@@ -288,7 +301,7 @@ export const DependencyGraphTab: React.FC<DependencyGraphTabProps> = ({ graph })
                     key={`pkg-${p.name}`}
                     type="button"
                     className={`${styles.packageHead} ${p.hasMismatch ? styles.packageMismatch : ""} ${selected ? styles.selected : ""}`}
-                    style={{ top: p.y, left: versionColX, width: VERSION_COL_WIDTH }}
+                    style={{ top: p.y, left: versionColX, width: versionColWidth }}
                     onClick={() => toggle({ kind: "package", id: p.name })}
                     title={p.name}
                     aria-pressed={selected}
@@ -312,7 +325,7 @@ export const DependencyGraphTab: React.FC<DependencyGraphTabProps> = ({ graph })
                       key={v.id}
                       type="button"
                       className={`${styles.node} ${styles.versionNode} ${STATUS_CLASS[v.status] ?? ""} ${v.isOutdated ? styles.outdated : ""} ${selected ? styles.selected : ""} ${state}`}
-                      style={{ top: y, left: versionColX + 10, width: VERSION_COL_WIDTH - 10 }}
+                      style={{ top: y, left: versionColX + 10, width: versionColWidth - 10 }}
                       onClick={() => toggle({ kind: "version", id: v.id })}
                       title={`${v.id}: ${STATUS_LABEL[v.status]}${v.isOutdated ? ", older version" : ""}`}
                       aria-pressed={selected}
