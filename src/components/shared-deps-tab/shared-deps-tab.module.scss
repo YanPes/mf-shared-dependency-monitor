@@ -1,118 +1,122 @@
 .tab {
-  padding: 0;
+  display: grid;
+  gap: var(--space-4);
 }
 
 .empty {
-  color: var(--color-shared-empty-text);
   margin: 0;
-  padding: 14px 15px;
-  border: 1px solid var(--color-shared-empty-border);
-  border-radius: 12px;
-  background: var(--color-shared-empty-bg);
-}
-
-.summary {
-  margin: 0 0 12px;
-  font-size: 13px;
-  color: var(--color-shared-summary-text);
-  border: 1px solid var(--color-shared-summary-border);
-  border-radius: 12px;
-  padding: 12px 14px;
-  background:
-    linear-gradient(180deg, var(--color-shared-summary-top) 0%, var(--color-shared-summary-bottom) 100%),
-    var(--color-shared-summary-base);
+  padding: var(--space-2);
+  border: var(--border);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
 }
 
 .section {
-  margin-bottom: 16px;
-  border: 1px solid var(--color-shared-section-border);
-  border-radius: 12px;
-  padding: 13px 14px 14px;
-  background: var(--color-shared-section-bg);
+  display: grid;
+  gap: var(--space-1);
 }
 
-.section:last-child {
-  margin-bottom: 0;
+.sectionTitle {
+  margin: 0;
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
 }
 
 .sectionTitleMismatch {
-  margin: 0 0 5px 0;
-  font-size: 13px;
-  font-weight: 700;
-  color: var(--color-shared-mismatch-title);
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-}
-
-.sectionTitleOk {
-  margin: 0 0 5px 0;
-  font-size: 13px;
-  font-weight: 700;
-  color: var(--color-shared-ok-title);
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-}
-
-.hint {
-  margin: 0 0 10px 0;
-  font-size: 12px;
-  color: var(--color-shared-hint);
+  color: var(--color-warn);
 }
 
 .list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
 .card {
-  border-radius: 11px;
-  padding: 12px 13px;
-  font-size: 14px;
-  border: 1px solid transparent;
-  box-shadow: 0 1px 0 var(--color-shared-inset) inset;
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-2);
+  border: var(--border);
+  border-radius: var(--radius);
+  background: var(--color-surface);
 
   &.mismatch {
-    background:
-      linear-gradient(180deg, var(--color-shared-mismatch-top) 0%, var(--color-shared-mismatch-bottom) 100%),
-      var(--color-shared-mismatch-base);
-    border-color: var(--color-shared-mismatch-border);
-  }
-
-  &.ok {
-    background:
-      linear-gradient(180deg, var(--color-shared-ok-top) 0%, var(--color-shared-ok-bottom) 100%),
-      var(--color-shared-ok-base);
-    border-color: var(--color-shared-ok-border);
+    border-color: var(--color-warn-border);
   }
 }
 
 .name {
-  font-weight: 700;
-  margin-bottom: 4px;
-  color: var(--color-shared-name);
+  margin: 0;
+  font-size: var(--font-size-md);
+  font-weight: 600;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
 }
 
 .versions {
-  font-size: 12px;
-  color: var(--color-shared-version);
-  margin-bottom: 6px;
+  display: grid;
+  gap: var(--space-half);
+  margin: 0;
+}
+
+.versionRow {
+  display: grid;
+  grid-template-columns: minmax(96px, max-content) minmax(0, 1fr);
+  align-items: baseline;
+  gap: var(--space-2);
+}
+
+.version {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-1);
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text);
+  white-space: nowrap;
+}
+
+.flag {
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+  color: var(--color-warn);
 }
 
 .modules {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
-  font-size: 11px;
-  color: var(--color-shared-module-text);
+  gap: var(--space-half);
+  margin: 0;
+  font-size: var(--font-size-xs);
+  color: var(--color-text-secondary);
 }
 
 .module {
-  background: var(--color-shared-module-bg);
-  border: 1px solid var(--color-shared-module-border);
-  padding: 2px 8px;
-  border-radius: 999px;
+  padding: 0 var(--space-1);
+  line-height: 20px;
+  border: var(--border);
+  border-radius: var(--radius);
+  background: var(--color-bg);
+}
+
+.none {
+  line-height: 20px;
+  color: var(--color-text-muted);
+}
+
+@media (min-width: 1100px) {
+  .list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
+    gap: var(--space-2);
+  }
 }

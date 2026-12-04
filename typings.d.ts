@@ -1,3 +1,2 @@
-
 /// <reference types="chrome-types" />
-declare module '*.scss';
+declare module "*.scss";
